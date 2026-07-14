@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  --product-theme-color: #FFB74D;
+  --product-gradient: linear-gradient(135deg, #FFB74D 0%, #FFA726 100%);
+}
+
+@theme {
+  --font-outfit: var(--font-outfit);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--product-gradient);
+  color: #ffffff;
+  font-family: var(--font-outfit), sans-serif;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  transition: background 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  min-height: 100vh;
+}
+
+/* Customize selection to Orange/White (bg-orange-500 text-white) */
+::selection {
+  background-color: #f97316; /* Tailwind orange-500 equivalent */
+  color: #ffffff;
+}
+
+/* Hide/Style scrollbars for a cleaner "app-like" feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* Hide scrollbar for utility classes */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
