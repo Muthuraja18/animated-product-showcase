@@ -48,7 +48,7 @@ export default function Navbar() {
             </svg>
           </div>
           <span className="text-xl md:text-2xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-pink-500 group-hover:opacity-90 transition-opacity">
-            Nano Banana
+            MuthuFrame AI
           </span>
         </a>
 
