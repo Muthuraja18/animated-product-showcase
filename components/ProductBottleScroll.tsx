@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useScroll } from "framer-motion";
+import {
+  useScroll,
+  useMotionValueEvent,
+} from "framer-motion";
 
 import { Product } from "@/data/products";
 import ProductTextOverlays from "./ProductTextOverlays";
@@ -19,58 +22,48 @@ export default function ProductBottleScroll({
 
   const imagesRef = useRef<HTMLImageElement[]>([]);
   const currentFrameRef = useRef<number>(0);
-  const animationRef = useRef<number | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadProgress, setLoadProgress] = useState(0);
 
+  const TOTAL_FRAMES = 120;
+
+  /*
+    Scroll Progress
+  */
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: [
       "start start",
-      "end start"
+      "end start",
     ],
   });
 
-
-
   /*
-    Draw frame on canvas
+    Draw current frame
   */
-  const renderFrame = (index:number)=>{
+
+  const renderFrame = (index: number) => {
 
     const canvas = canvasRef.current;
 
-    if(!canvas) return;
-
+    if (!canvas) return;
 
     const ctx = canvas.getContext("2d");
 
-    if(!ctx) return;
-
+    if (!ctx) return;
 
     const img = imagesRef.current[index];
 
-    if(!img) return;
+    if (!img) return;
 
+    const dpr = window.devicePixelRatio || 1;
 
+    const rect = canvas.getBoundingClientRect();
 
-    const dpr =
-      window.devicePixelRatio || 1;
-
-
-    const rect =
-      canvas.getBoundingClientRect();
-
-
-    canvas.width =
-      rect.width * dpr;
-
-    canvas.height =
-      rect.height * dpr;
-
-
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
 
     ctx.setTransform(
       dpr,
@@ -81,7 +74,6 @@ export default function ProductBottleScroll({
       0
     );
 
-
     ctx.clearRect(
       0,
       0,
@@ -89,33 +81,20 @@ export default function ProductBottleScroll({
       rect.height
     );
 
+    /*
+      Cover entire hero
+    */
 
+    const scale = Math.max(
+      rect.width / img.width,
+      rect.height / img.height
+    );
 
-    // Keep image centered
+    const width = img.width * scale;
+    const height = img.height * scale;
 
-    const scale =
-      Math.min(
-        rect.width / img.width,
-        rect.height / img.height
-      );
-
-
-    const width =
-      img.width * scale;
-
-
-    const height =
-      img.height * scale;
-
-
-    const x =
-      (rect.width - width) / 2;
-
-
-    const y =
-      (rect.height - height) / 2;
-
-
+    const x = (rect.width - width) / 2;
+    const y = (rect.height - height) / 2;
 
     ctx.drawImage(
       img,
@@ -127,76 +106,50 @@ export default function ProductBottleScroll({
 
   };
 
-
-
-
-
   /*
-    Load all animation frames
+    Load all frames
   */
-  useEffect(()=>{
 
+  useEffect(() => {
 
     setIsLoading(true);
     setLoadProgress(0);
 
-    imagesRef.current=[];
-    currentFrameRef.current=0;
-
-
-    const totalFrames = 120;
+    imagesRef.current = [];
+    currentFrameRef.current = 0;
 
     let loaded = 0;
-
     let mounted = true;
 
-
-
-    for(
-      let i=1;
-      i<=totalFrames;
+    for (
+      let i = 1;
+      i <= TOTAL_FRAMES;
       i++
-    ){
+    ) {
 
       const img = new Image();
 
+      img.src = `${product.folderPath}/${i}.webp`;
 
-      img.src =
-        `${product.folderPath}/${i}.webp`;
+      img.onload = () => {
 
+        if (!mounted) return;
 
-
-      img.onload = ()=>{
-
-
-        if(!mounted) return;
-
-
-        imagesRef.current[i-1]=img;
-
+        imagesRef.current[i - 1] = img;
 
         loaded++;
-
 
         setLoadProgress(
           Math.round(
-            (loaded / totalFrames) * 100
+            (loaded / TOTAL_FRAMES) * 100
           )
         );
 
-
-
-        if(i===1){
-
+        if (i === 1) {
           renderFrame(0);
-
         }
 
-
-
-        if(
-          loaded === totalFrames
-        ){
+        if (loaded === TOTAL_FRAMES) {
 
           setIsLoading(false);
 
@@ -204,32 +157,21 @@ export default function ProductBottleScroll({
 
         }
 
-
       };
 
-
-
-      img.onerror=()=>{
+      img.onerror = () => {
 
         loaded++;
 
-
-        if(
-          loaded === totalFrames
-        ){
-
+        if (loaded === TOTAL_FRAMES) {
           setIsLoading(false);
-
-        }
+        };
 
       };
 
-
     }
 
-
-
-    const resize=()=>{
+    const resize = () => {
 
       renderFrame(
         currentFrameRef.current
@@ -237,17 +179,14 @@ export default function ProductBottleScroll({
 
     };
 
-
     window.addEventListener(
       "resize",
       resize
     );
 
+    return () => {
 
-
-    return()=>{
-
-      mounted=false;
+      mounted = false;
 
       window.removeEventListener(
         "resize",
@@ -256,110 +195,88 @@ export default function ProductBottleScroll({
 
     };
 
-
-  },[product]);
-
-
-
-
-
-
-  /*
-    Automatic video playback
+  }, [product]);
+    /*
+    Scroll controls animation
+    (NO AUTOPLAY)
   */
-  useEffect(()=>{
 
+  useMotionValueEvent(
+    scrollYProgress,
+    "change",
+    (progress) => {
 
-    if(isLoading) return;
-
-
-    let lastTime =
-      performance.now();
-
-
-    const fps = 30;
-
-    const interval =
-      1000 / fps;
-
-
-
-    const animate=(time:number)=>{
-
-
-      const delta =
-        time-lastTime;
-
-
-
-      if(delta >= interval){
-
-
-        currentFrameRef.current =
-          (currentFrameRef.current + 1) % 120;
-
-
-
-        renderFrame(
-          currentFrameRef.current
-        );
-
-
-        lastTime =
-          time - (delta % interval);
-
+      if (
+        isLoading ||
+        imagesRef.current.length === 0
+      ) {
+        return;
       }
 
-
-
-      animationRef.current =
-        requestAnimationFrame(
-          animate
-        );
-
-    };
-
-
-
-    animationRef.current =
-      requestAnimationFrame(
-        animate
+      const frame = Math.min(
+        TOTAL_FRAMES - 1,
+        Math.max(
+          0,
+          Math.floor(
+            progress * (TOTAL_FRAMES - 1)
+          )
+        )
       );
 
+      if (
+        frame !== currentFrameRef.current
+      ) {
 
+        currentFrameRef.current = frame;
 
-    return()=>{
-
-
-      if(animationRef.current){
-
-        cancelAnimationFrame(
-          animationRef.current
-        );
+        requestAnimationFrame(() => {
+          renderFrame(frame);
+        });
 
       }
 
-    };
+    }
+  );
 
+  /*
+    Initial frame
+  */
 
-  },[isLoading]);
+  useEffect(() => {
 
+    if (
+      !isLoading &&
+      imagesRef.current.length > 0
+    ) {
 
+      renderFrame(0);
 
+    }
 
+  }, [isLoading]);
 
+  /*
+    NOTE
 
-  return (
+    ✔ No automatic playback
+    ✔ Scroll Down  -> Next Frames
+    ✔ Scroll Up    -> Previous Frames
+    ✔ Stop Scroll  -> Stop Animation
 
-    <div
+    Exactly like Apple / Shopify.
+  */
+   return (
+
+    <section
       ref={containerRef}
       className="
         relative
-        h-[250vh]
+        h-[500vh]
         w-full
       "
     >
 
+      {/* Sticky Hero */}
 
       <div
         className="
@@ -367,86 +284,117 @@ export default function ProductBottleScroll({
           top-0
           h-screen
           w-full
-          flex
-          items-center
-          justify-center
           overflow-hidden
+          bg-transparent
         "
       >
 
+        {/* Loading */}
 
+        {isLoading && (
 
-        {
-          isLoading && (
+          <div
+            className="
+              absolute
+              inset-0
+              z-50
+              flex
+              flex-col
+              items-center
+              justify-center
+              gap-4
+              bg-black/40
+              backdrop-blur-md
+            "
+          >
 
             <div
               className="
-                absolute
-                inset-0
-                z-20
-                flex
-                flex-col
-                items-center
-                justify-center
-                gap-4
-                backdrop-blur-md
+                w-12
+                h-12
+                rounded-full
+                border-4
+                border-white/20
+                border-t-orange-500
+                animate-spin
+              "
+            />
+
+            <p
+              className="
+                text-xs
+                uppercase
+                tracking-[0.35em]
+                text-white
               "
             >
+              Loading {loadProgress}%
+            </p>
 
-              <div
-                className="
-                  w-12
-                  h-12
-                  rounded-full
-                  border-4
-                  border-white/20
-                  border-t-orange-500
-                  animate-spin
-                "
-              />
+          </div>
 
-              <p
-                className="
-                  text-xs
-                  uppercase
-                  tracking-widest
-                "
-              >
-                Loading {loadProgress}%
-              </p>
+        )}
 
-            </div>
+        {/* Background Canvas */}
 
-          )
-        }
-
-
-
-        <canvas
-          ref={canvasRef}
+        <div
           className="
-            w-[80vw]
-            h-[80vh]
-            max-w-[700px]
-            pointer-events-none
+            absolute
+            inset-0
+            flex
+            items-center
+            justify-center
           "
-        />
+        >
 
+          <canvas
+            ref={canvasRef}
+            className="
+              w-full
+              h-full
+              pointer-events-none
+              select-none
+            "
+          />
 
+        </div>
 
-        <ProductTextOverlays
-          scrollYProgress={
-            scrollYProgress
-          }
-          product={product}
-        />
+        {/* Left Content */}
 
+        <div
+          className="
+            absolute
+            inset-0
+            z-20
+            max-w-7xl
+            mx-auto
+            px-8
+            md:px-16
+            flex
+            items-center
+          "
+        >
 
+          <div
+            className="
+              w-full
+              md:w-[420px]
+              lg:w-[520px]
+            "
+          >
+
+            <ProductTextOverlays
+              product={product}
+              scrollYProgress={scrollYProgress}
+            />
+
+          </div>
+
+        </div>
 
       </div>
 
-
-    </div>
+    </section>
 
   );
 
